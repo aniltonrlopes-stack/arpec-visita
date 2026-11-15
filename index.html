@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f4f3a">
+<title>Visita Mensal ArPec</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --verde:#2f4f3a; --verde2:#e8efe9; --cinza:#6b6b6b; --borda:#d6d6d6; --fundo:#f5f5f3;
+  --ok:#2e7d32; --at:#b26a00; --cr:#b3261e; --na:#8a8a8a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fundo);color:#222;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:10;background:var(--verde);color:#fff;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1;line-height:1.2}
+header small{display:block;font-weight:400;opacity:.8;font-size:12px}
+header button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 10px;font-size:14px}
+nav.tabs{position:sticky;top:52px;z-index:9;display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--borda)}
+nav.tabs button{flex:0 0 auto;border:0;background:none;padding:12px 14px;font-size:14px;color:var(--cinza);border-bottom:3px solid transparent}
+nav.tabs button.on{color:var(--verde);border-bottom-color:var(--verde);font-weight:600}
+main{padding:12px;max-width:760px;margin:0 auto;padding-bottom:90px}
+.card{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:12px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 8px;color:var(--verde)}
+.card h3{font-size:15px;margin:0 0 6px}
+label{display:block;font-size:13px;color:var(--cinza);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--borda);border-radius:8px;background:#fff;color:#222}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.btn{display:inline-block;border:1px solid var(--verde);background:var(--verde);color:#fff;border-radius:8px;padding:10px 14px;font-size:15px;text-align:center}
+.btn.sec{background:#fff;color:var(--verde)}
+.btn.peq{padding:6px 10px;font-size:13px}
+.btn.del{background:#fff;color:var(--cr);border-color:var(--cr)}
+.btn.full{width:100%;display:block;margin-top:8px}
+.lista-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eee}
+.lista-item:last-child{border-bottom:0}
+.lista-item .tx{flex:1;min-width:0}
+.lista-item .tx b{display:block}
+.lista-item .tx span{font-size:13px;color:var(--cinza)}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:12px;border:1px solid var(--borda);color:var(--cinza);white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:var(--ok)}
+.chip.at{color:var(--at);border-color:var(--at)}
+.chip.cr{color:var(--cr);border-color:var(--cr)}
+.status{display:flex;gap:6px;margin-top:6px}
+.status button{flex:1;border:1px solid var(--borda);background:#fff;border-radius:8px;padding:8px 2px;font-size:13px;color:var(--cinza)}
+.status button.on.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.status button.on.at{background:var(--at);border-color:var(--at);color:#fff}
+.status button.on.cr{background:var(--cr);border-color:var(--cr);color:#fff}
+.status button.on.na{background:var(--na);border-color:var(--na);color:#fff}
+details.area{background:#fff;border:1px solid var(--borda);border-radius:10px;margin-bottom:10px}
+details.area>summary{list-style:none;padding:12px;font-weight:600;display:flex;align-items:center;gap:8px}
+details.area>summary::-webkit-details-marker{display:none}
+details.area>summary .cnt{margin-left:auto;font-weight:400;font-size:13px;color:var(--cinza)}
+details.area .corpo{padding:0 12px 12px}
+.item{border-top:1px solid #eee;padding:10px 0}
+.item .nome{font-weight:500}
+.fotos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fotos .f{position:relative;width:76px;height:76px}
+.fotos img{width:76px;height:76px;object-fit:cover;border-radius:6px;border:1px solid var(--borda)}
+.fotos .x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--cr);color:#fff;font-size:13px;line-height:22px;padding:0}
+.addfoto{width:76px;height:76px;border:1px dashed var(--cinza);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--cinza);font-size:12px;text-align:center;background:#fafafa}
+.ind-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.ind-grid label{margin-top:4px}
+.barra{height:6px;background:#eee;border-radius:3px;margin-top:8px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--verde)}
+.muted{color:var(--cinza);font-size:13px}
+.vazio{text-align:center;color:var(--cinza);padding:24px 8px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;border-radius:28px;padding:14px 18px;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.salvo{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:16px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30}
+.salvo.on{opacity:.92}
+.resumo-tab{width:100%;border-collapse:collapse;font-size:14px}
+.resumo-tab th,.resumo-tab td{border-bottom:1px solid #eee;padding:6px 4px;text-align:left;vertical-align:top}
+.resumo-tab th{font-size:12px;color:var(--cinza);font-weight:600}
+.num{text-align:right!important;white-space:nowrap}
+#print{display:none}
+@media print{
+  body{background:#fff}
+  header,nav,main,.fab,.salvo{display:none!important}
+  #print{display:block;font-size:10pt;color:#000;padding:0}
+  #print h1{font-size:15pt;margin:0 0 2pt}
+  #print h2{font-size:12pt;border-bottom:1px solid #000;padding-bottom:2pt;margin:14pt 0 6pt}
+  #print table{width:100%;border-collapse:collapse;font-size:9.5pt;page-break-inside:auto}
+  #print th,#print td{border:1px solid #999;padding:3pt 4pt;text-align:left;vertical-align:top}
+  #print th{background:#eee}
+  #print tr{page-break-inside:avoid}
+  #print .fotos-print{display:flex;flex-wrap:wrap;gap:6pt}
+  #print .fotos-print figure{margin:0;width:31%;page-break-inside:avoid}
+  #print .fotos-print img{width:100%;height:auto;border:1px solid #999}
+  #print figcaption{font-size:8.5pt}
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="btVoltar" style="display:none" aria-label="Voltar">‹</button>
+  <h1 id="titulo">Visita Mensal ArPec<small id="subtitulo">Acompanhamento de campo</small></h1>
+</header>
+<nav class="tabs" id="tabs" style="display:none"></nav>
+<main id="app"></main>
+<div class="salvo" id="salvo">Salvo</div>
+<div id="print"></div>
+<input type="file" id="inFoto" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="inImport" accept=".json,application/json" style="display:none">
+
+<script>
+"use strict";
+/* ================== CONSTANTES ================== */
+const VERSAO_DADOS = 1;
+const INDICADORES_PADRAO = [
+  {id:'gmd', nome:'GMD recria/engorda (peso vivo)', un:'kg/dia', sentido:'maior'},
+  {id:'arrobas', nome:'@ produzidas no mês', un:'@', sentido:'maior'},
+  {id:'lotacao', nome:'Lotação da fazenda', un:'UA/ha', sentido:'maior'},
+  {id:'rebanho', nome:'Rebanho total', un:'cab', sentido:'maior'},
+  {id:'mortalidade', nome:'Mortalidade acumulada na safra', un:'%', sentido:'menor'},
+  {id:'prenhez', nome:'Taxa de prenhez da EM', un:'%', sentido:'maior'},
+  {id:'desmama', nome:'Peso médio à desmama', un:'kg', sentido:'maior'},
+  {id:'custo_arroba', nome:'Custo da @ produzida ÷ valor da @ de venda', un:'%', sentido:'menor', meta:70},
+  {id:'patrimonio', nome:'Valor do rebanho (patrimônio)', un:'R$', sentido:'maior'}
+];
+const AREAS_PADRAO = [
+  {id:'pastagens', nome:'Pastagens', itens:['Altura de entrada e saída dos piquetes/pastos','Cobertura do solo, invasoras e solo exposto','Cercas, corredores e porteiras','Reforma, adubação e vedação']},
+  {id:'rebanho', nome:'Rebanho e sanidade', itens:['Escore corporal dos lotes','Calendário sanitário (vacinas, vermífugos)','Mortes e animais doentes no mês','Carrapato, mosca e bicheira']},
+  {id:'cria', nome:'Reprodução e cria', itens:['Andamento da IATF e dos DGs','Partos, cura de umbigo e bezerros','Desmama e apartação','Vacas vazias e descarte']},
+  {id:'recria', nome:'Recria e engorda', itens:['Pesagens (a cada 60 dias)','Lotes prontos para embarque','Refugos e animais fora do padrão']},
+  {id:'suplementacao', nome:'Suplementação e cochos', itens:['Consumo realizado × previsto','Cochos: limpeza e espaço por animal','Estoque de suplementos e insumos']},
+  {id:'agua', nome:'Água', itens:['Bebedouros (vazão, limpeza, boia)','Aguadas, nascentes e represas']},
+  {id:'estrutura', nome:'Estrutura e máquinas', itens:['Curral, tronco e balança','Máquinas e manutenção','Obras e benfeitorias do cronograma']},
+  {id:'equipe', nome:'Equipe e gestão', itens:['Tarefas do alinhamento semanal cumpridas','Registros e escrituração em dia','Clima da equipe e treinamentos']}
+];
+const ST = {ok:'OK', at:'Atenção', cr:'Crítico', na:'N/A'};
+const PRIOR = ['Alta','Média','Baixa'];
+const PEND_ST = {pendente:'Pendente', feito:'Feito', parcial:'Parcial', nao:'Não feito'};
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+/* ================== BANCO (IndexedDB) ================== */
+let db;
+function abrirDB(){
+  return new Promise((res,rej)=>{
+    const r = indexedDB.open('arpec-visita',1);
+    r.onupgradeneeded = e=>{
+      const d = e.target.result;
+      d.createObjectStore('fazendas',{keyPath:'id'});
+      d.createObjectStore('visitas',{keyPath:'id'});
+    };
+    r.onsuccess = ()=>{db=r.result;res();};
+    r.onerror = ()=>rej(r.error);
+  });
+}
+function tx(store,mode,fn){
+  return new Promise((res,rej)=>{
+    const t = db.transaction(store,mode); const s=t.objectStore(store);
+    const out = fn(s);
+    t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);
+    t.onerror=()=>rej(t.error);
+  });
+}
+const dbAll = store=>new Promise((res,rej)=>{const r=db.transaction(store).objectStore(store).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+const dbPut = (store,obj)=>tx(store,'readwrite',s=>{s.put(obj);});
+const dbDel = (store,id)=>tx(store,'readwrite',s=>{s.delete(id);});
+
+/* ================== ESTADO ================== */
+let fazendas=[], visitas=[];
+let tela={nome:'inicio'};
+let fotoAlvo=null;
+const uid = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s=>document.querySelector(s);
+const hoje = ()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const fmtData = s=>{if(!s)return '';const [a,m,d]=s.split('-');return `${d}/${m}/${a}`;};
+const fmtMes = s=>{if(!s)return '';const [a,m]=s.split('-');return MESES[+m-1]+'/'+a;};
+const num = v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isNaN(n)?null:n;};
+const numIn = v=>{ // aceita "1,25" e "1.25"
+  if(v===''||v==null)return null; let s=String(v).trim();
+  if(s.includes(',')) s=s.replace(/\./g,'').replace(',','.');
+  else if((s.match(/\./g)||[]).length>1) s=s.replace(/\./g,'');
+  const n=parseFloat(s); return isNaN(n)?null:n;
+};
+const vIn = n=>n==null?'':String(n).replace('.',',');
+const fmtN = (n,un)=>{if(n==null)return '—';const dec = (un==='kg/dia'||un==='UA/ha')?2:(Math.abs(n)<100?1:0);return n.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:dec});};
+const fazendaDe = v=>fazendas.find(f=>f.id===v.fazendaId)||{nome:'(fazenda removida)'};
+
+let tSalvar=null;
+function salvarVisita(v,imediato){
+  v.atualizado = new Date().toISOString();
+  clearTimeout(tSalvar);
+  const go=()=>dbPut('visitas',v).then(avisoSalvo);
+  if(imediato) return go(); tSalvar=setTimeout(go,500);
+}
+function avisoSalvo(txt){const e=$('#salvo');e.textContent=txt||'Salvo';e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1100);}
+
+/* ================== NAVEGAÇÃO ================== */
+function ir(nova){tela=nova;render();window.scrollTo(0,0);}
+$('#btVoltar').onclick=()=>{
+  if(tela.nome==='visita'||tela.nome==='fazenda'||tela.nome==='fazendas') ir(tela.nome==='fazenda'?{nome:'fazendas'}:{nome:'inicio'});
+};
+
+function setHeader(t,sub,voltar){
+  $('#titulo').innerHTML=esc(t)+`<small>${esc(sub||'')}</small>`;
+  $('#btVoltar').style.display=voltar?'':'none';
+}
+
+function render(){
+  const tabs=$('#tabs');
+  if(tela.nome==='visita'){tabs.style.display='flex';} else {tabs.style.display='none';tabs.innerHTML='';}
+  ({inicio:rInicio,fazendas:rFazendas,fazenda:rFazenda,visita:rVisita})[tela.nome]();
+}
+
+/* ================== TELA INÍCIO ================== */
+function rInicio(){
+  setHeader('Visita Mensal ArPec','Acompanhamento de campo',false);
+  const ord=[...visitas].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+  let h='';
+  if(!fazendas.length){
+    h+=`<div class="card"><h2>Comece cadastrando a fazenda</h2><p class="muted">Cadastre a fazenda com as metas e os valores de antes da consultoria. Depois é só abrir uma visita por mês.</p><button class="btn full" data-a="novaFazenda">Cadastrar fazenda</button></div>`;
+  }
+  h+=`<div class="card"><h2>Visitas</h2>`;
+  if(!ord.length) h+=`<div class="vazio">Nenhuma visita registrada.</div>`;
+  ord.forEach(v=>{
+    const f=fazendaDe(v); const r=contagens(v);
+    h+=`<div class="lista-item" data-a="abrirVisita" data-id="${v.id}">
+      <div class="tx"><b>${esc(f.nome)} — ${esc(fmtMes(v.mesRef))}</b><span>Visita em ${fmtData(v.data)} · ${r.crit?`<span class="chip cr">${r.crit} crítico(s)</span> `:''}${r.aten?`<span class="chip at">${r.aten} atenção</span> `:''}${r.plano} ação(ões) no plano</span></div>
+      <span class="chip">›</span></div>`;
+  });
+  h+=`</div>`;
+  h+=`<div class="card"><h2>Fazendas e dados</h2>
+    <button class="btn sec full" data-a="irFazendas">Fazendas, metas e antes da consultoria</button>
+    <button class="btn sec full" data-a="backup">Backup completo (salvar arquivo)</button>
+    <button class="btn sec full" data-a="importar">Importar arquivo (visita ou backup)</button>
+    <p class="muted" style="margin-top:10px">Os dados ficam guardados neste celular e o app funciona sem sinal. Faça o backup de vez em quando.</p></div>`;
+  $('#app').innerHTML=h;
+  if(fazendas.length) $('#app').insertAdjacentHTML('beforeend',`<button class="btn fab" data-a="novaVisita">+ Nova visita</button>`);
+}
+
+/* ================== FAZENDAS ================== */
+function rFazendas(){
+  setHeader('Fazendas','Metas e antes da consultoria',true);
+  let h=`<div class="card"><h2>Fazendas cadastradas</h2>`;
+  if(!fazendas.length) h+=`<div class="vazio">Nenhuma fazenda.</div>`;
+  fazendas.forEach(f=>{h+=`<div class="lista-item" data-a="abrirFazenda" data-id="${f.id}"><div class="tx"><b>${esc(f.nome)}</b><span>${esc(f.municipio||'')} · ${f.indicadores.length} indicadores</span></div><span class="chip">›</span></div>`;});
+  h+=`<button class="btn full" data-a="novaFazenda">+ Nova fazenda</button></div>`;
+  $('#app').innerHTML=h;
+}
+function novaFazendaObj(){
+  return {id:uid(),nome:'',municipio:'',proprietario:'',consultor:'Anilton de Rezende Lopes – CRMV-BA 1897',inicioConsultoria:'',
+    indicadores:INDICADORES_PADRAO.map(i=>({...i,meta:i.meta??null,antes:null})),
+    areas:AREAS_PADRAO.map(a=>({id:a.id,nome:a.nome,itens:[...a.itens]}))};
+}
+function rFazenda(){
+  const f=fazendas.find(x=>x.id===tela.id);
+  setHeader(f.nome||'Nova fazenda','Cadastro, metas e antes da consultoria',true);
+  let h=`<div class="card"><h2>Dados da fazenda</h2>
+    <label>Nome</label><input data-f="nome" value="${esc(f.nome)}" placeholder="Ex.: Fazenda São Sebastião">
+    <label>Município / UF</label><input data-f="municipio" value="${esc(f.municipio)}">
+    <label>Proprietário</label><input data-f="proprietario" value="${esc(f.proprietario)}">
+    <label>Consultor</label><input data-f="consultor" value="${esc(f.consultor)}">
+    <label>Início da consultoria</label><input type="month" data-f="inicioConsultoria" value="${esc(f.inicioConsultoria)}">
+  </div>
+  <div class="card"><h2>Indicadores</h2><p class="muted">Meta padrão (copiada para cada visita nova, pode ser ajustada no mês) e o valor de antes da consultoria.</p>`;
+  f.indicadores.forEach((i,k)=>{
+    h+=`<div class="item"><div class="row"><input data-fi="${k}" data-c="nome" value="${esc(i.nome)}"></div>
+      <div class="ind-grid">
+        <div><label>Unidade</label><input data-fi="${k}" data-c="un" value="${esc(i.un)}"></div>
+        <div><label>Meta</label><input inputmode="decimal" data-fi="${k}" data-c="meta" value="${vIn(i.meta)}"></div>
+        <div><label>Antes</label><input inputmode="decimal" data-fi="${k}" data-c="antes" value="${vIn(i.antes)}"></div>
+      </div>
+      <div class="row" style="margin-top:6px;align-items:center"><select data-fi="${k}" data-c="sentido"><option value="maior" ${i.sentido==='maior'?'selected':''}>Quanto maior, melhor</option><option value="menor" ${i.sentido==='menor'?'selected':''}>Quanto menor, melhor</option></select>
+      <button class="btn del peq" style="flex:0 0 auto" data-a="delInd" data-k="${k}">Remover</button></div></div>`;
+  });
+  h+=`<button class="btn sec full" data-a="addInd">+ Indicador</button></div>
+  <div class="card"><h2>Roteiro do checklist</h2><p class="muted">Áreas e itens que aparecem em toda visita nova desta fazenda (um item por linha).</p>`;
+  f.areas.forEach((a,k)=>{
+    h+=`<label>${esc(a.nome)}</label><textarea data-fa="${k}" rows="${Math.max(3,a.itens.length+1)}">${esc(a.itens.join('\n'))}</textarea>`;
+  });
+  h+=`</div><button class="btn del full" data-a="delFazenda">Excluir fazenda</button>`;
+  $('#app').innerHTML=h;
+  $('#app').oninput=e=>{
+    const t=e.target;
+    if(t.dataset.f){f[t.dataset.f]=t.value; if(t.dataset.f==='nome') setHeader(f.nome||'Nova fazenda','Cadastro, metas e antes da consultoria',true);}
+    else if(t.dataset.fi){const i=f.indicadores[+t.dataset.fi];const c=t.dataset.c;i[c]=(c==='meta'||c==='antes')?numIn(t.value):t.value;}
+    else if(t.dataset.fa){f.areas[+t.dataset.fa].itens=t.value.split('\n').map(s=>s.trim()).filter(Boolean);}
+    clearTimeout(f._t); f._t=setTimeout(()=>{const c={...f};delete c._t;dbPut('fazendas',c).then(()=>avisoSalvo());},500);
+  };
+  $('#app').onchange=$('#app').oninput;
+}
+
+/* ================== VISITA ================== */
+function visitaAnterior(v){
+  return visitas.filter(x=>x.fazendaId===v.fazendaId&&x.id!==v.id&&(x.mesRef||'')<(v.mesRef||'')).sort((a,b)=>b.mesRef.localeCompare(a.mesRef))[0];
+}
+function criarVisita(fazendaId){
+  const f=fazendas.find(x=>x.id===fazendaId);
+  const d=new Date(); const mesRef=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  const v={id:uid(),versao:VERSAO_DADOS,fazendaId,data:hoje(),mesRef,participantes:'',execucao:'',destaques:'',observacoes:'',
+    checklist:f.areas.map(a=>({id:a.id,nome:a.nome,itens:a.itens.map(n=>({id:uid(),nome:n,status:'',obs:'',fotos:[]}))})),
+    indicadores:f.indicadores.map(i=>({id:i.id,nome:i.nome,un:i.un,sentido:i.sentido,meta:i.meta,antes:i.antes,anterior:null,realizado:null,leitura:''})),
+    pendencias:[],plano:[],criado:new Date().toISOString()};
+  // herda da visita anterior
+  const ant=visitaAnterior(v);
+  if(ant){
+    ant.plano.forEach(p=>v.pendencias.push({id:uid(),acao:p.acao,area:p.area,responsavel:p.responsavel,prazo:p.prazo,prioridade:p.prioridade,status:'pendente',motivo:'',origem:ant.mesRef}));
+    ant.pendencias.filter(p=>p.status==='nao'||p.status==='parcial'||p.status==='pendente').forEach(p=>v.pendencias.push({...p,id:uid(),status:'pendente',motivo:'',origem:p.origem||ant.mesRef}));
+    v.indicadores.forEach(i=>{const a=ant.indicadores.find(x=>x.id===i.id);if(a){i.anterior=a.realizado; if(a.meta!=null) i.meta=a.meta;}});
+  }
+  return v;
+}
+function contagens(v){
+  let crit=0,aten=0,ok=0,tot=0,fotos=0;
+  v.checklist.forEach(a=>a.itens.forEach(i=>{tot++;if(i.status==='cr')crit++;else if(i.status==='at')aten++;else if(i.status==='ok')ok++;fotos+=i.fotos.length;}));
+  return {crit,aten,ok,tot,fotos,plano:v.plano.length};
+}
+const ABAS=[['geral','Geral'],['checklist','Checklist'],['indicadores','Metas × realizado'],['pendencias','Pendências'],['plano','Plano do mês'],['exportar','Concluir']];
+
+function rVisita(){
+  const v=visitas.find(x=>x.id===tela.id); const f=fazendaDe(v);
+  tela.aba=tela.aba||'geral';
+  setHeader(f.nome,'Visita de '+fmtMes(v.mesRef),true);
+  $('#tabs').innerHTML=ABAS.map(([k,n])=>`<button class="${tela.aba===k?'on':''}" data-a="aba" data-k="${k}">${n}</button>`).join('');
+  const on=$('#tabs .on'); if(on) on.scrollIntoView({inline:'center',block:'nearest'});
+  ({geral:aGeral,checklist:aChecklist,indicadores:aIndicadores,pendencias:aPendencias,plano:aPlano,exportar:aExportar})[tela.aba](v,f);
+  $('#app').oninput=e=>campoVisita(e,v);
+  $('#app').onchange=e=>campoVisita(e,v);
+}
+function campoVisita(e,v){
+  const t=e.target; const d=t.dataset;
+  if(d.v){v[d.v]=t.value; if(d.v==='mesRef') setHeader(fazendaDe(v).nome,'Visita de '+fmtMes(v.mesRef),true);}
+  else if(d.ci){const [a,i]=d.ci.split('.');v.checklist[+a].itens[+i][d.c]=t.value;}
+  else if(d.ii){const i=v.indicadores[+d.ii];if(['meta','antes','anterior','realizado'].includes(d.c)){i[d.c]=numIn(t.value);atualizaInd(+d.ii,i);}else i[d.c]=t.value;}
+  else if(d.pi){v.pendencias[+d.pi][d.c]=t.value;}
+  else if(d.pl){v.plano[+d.pl][d.c]=t.value;}
+  else return;
+  salvarVisita(v);
+}
+
+function aGeral(v,f){
+  const r=contagens(v);
+  $('#app').innerHTML=`<div class="card"><h2>Dados da visita</h2>
+    <div class="row"><div><label>Data da visita</label><input type="date" data-v="data" value="${esc(v.data)}"></div>
+    <div><label>Mês de referência</label><input type="month" data-v="mesRef" value="${esc(v.mesRef)}"></div></div>
+    <label>Participantes</label><input data-v="participantes" value="${esc(v.participantes)}" placeholder="Ex.: Verônica, Bua, Zezé">
+    </div>
+    <div class="card"><h2>O que foi feito no mês</h2>
+    <p class="muted">Principais atividades executadas desde a última visita.</p>
+    <textarea data-v="execucao" rows="5">${esc(v.execucao)}</textarea></div>
+    <div class="card"><h2>Destaques</h2><textarea data-v="destaques" rows="4" placeholder="Pontos positivos e conquistas do mês">${esc(v.destaques)}</textarea></div>
+    <div class="card"><h2>Observações gerais</h2><textarea data-v="observacoes" rows="4">${esc(v.observacoes)}</textarea></div>
+    <div class="card"><h2>Andamento</h2><p class="muted">Checklist: ${r.ok+r.aten+r.crit+contaNA(v)} de ${r.tot} itens avaliados · ${r.fotos} foto(s)<br>Indicadores com realizado: ${v.indicadores.filter(i=>i.realizado!=null).length} de ${v.indicadores.length}<br>Pendências revisadas: ${v.pendencias.filter(p=>p.status!=='pendente').length} de ${v.pendencias.length}<br>Ações no plano: ${v.plano.length}</p></div>
+    <button class="btn del full" data-a="delVisita">Excluir esta visita</button>`;
+}
+const contaNA=v=>v.checklist.reduce((s,a)=>s+a.itens.filter(i=>i.status==='na').length,0);
+
+function aChecklist(v){
+  let h='';
+  v.checklist.forEach((a,ka)=>{
+    const av=a.itens.filter(i=>i.status).length; const cr=a.itens.filter(i=>i.status==='cr').length; const at=a.itens.filter(i=>i.status==='at').length;
+    h+=`<details class="area" ${tela.abertas&&tela.abertas[ka]?'open':''} data-area="${ka}"><summary>${esc(a.nome)}<span class="cnt">${cr?`<span class="chip cr">${cr}</span> `:''}${at?`<span class="chip at">${at}</span> `:''}${av}/${a.itens.length}</span></summary><div class="corpo">`;
+    a.itens.forEach((it,ki)=>{
+      h+=`<div class="item"><div class="nome">${esc(it.nome)}</div>
+        <div class="status">${Object.entries(ST).map(([k,n])=>`<button class="${k} ${it.status===k?'on':''}" data-a="st" data-ci="${ka}.${ki}" data-k="${k}">${n}</button>`).join('')}</div>
+        <textarea data-ci="${ka}.${ki}" data-c="obs" rows="2" placeholder="Observação">${esc(it.obs)}</textarea>
+        <div class="fotos">${it.fotos.map((ft,kf)=>`<div class="f"><img src="${ft.src}" alt=""><button class="x" data-a="delFoto" data-ci="${ka}.${ki}" data-k="${kf}">×</button></div>`).join('')}
+        <button class="addfoto" data-a="foto" data-ci="${ka}.${ki}">+ Foto</button></div></div>`;
+    });
+    h+=`<button class="btn sec peq" style="margin-top:8px" data-a="addItem" data-k="${ka}">+ Item nesta área</button></div></details>`;
+  });
+  h+=`<button class="btn sec full" data-a="addArea">+ Nova área nesta visita</button>`;
+  $('#app').innerHTML=h;
+  $('#app').querySelectorAll('details.area').forEach(d=>d.addEventListener('toggle',()=>{tela.abertas=tela.abertas||{};tela.abertas[d.dataset.area]=d.open;}));
+}
+
+function avaliaInd(i){
+  if(i.realizado==null||i.meta==null||i.meta===0) return null;
+  const p = i.sentido==='menor' ? i.meta/i.realizado*100 : i.realizado/i.meta*100;
+  return p;
+}
+function chipInd(i){
+  const p=avaliaInd(i); if(p==null) return '<span class="chip">sem comparação</span>';
+  const c=p>=100?'ok':p>=90?'at':'cr';
+  const t=i.sentido==='menor'?(i.realizado<=i.meta?'dentro da meta':'acima da meta'):(p>=100?'meta atingida':Math.round(p)+'% da meta');
+  return `<span class="chip ${c}">${t}</span>`;
+}
+function atualizaInd(k,i){
+  const el=document.querySelector(`[data-indchip="${k}"]`); if(el) el.innerHTML=chipInd(i)+varAntes(i);
+  const b=document.querySelector(`[data-indbar="${k}"]`); if(b){const p=avaliaInd(i);b.style.width=(p==null?0:Math.min(100,p))+'%';}
+}
+function varAntes(i){
+  if(i.realizado==null||i.antes==null||i.antes===0) return '';
+  const d=(i.realizado-i.antes)/Math.abs(i.antes)*100;
+  return ` <span class="chip">${d>=0?'+':''}${d.toLocaleString('pt-BR',{maximumFractionDigits:1})}% × antes</span>`;
+}
+function aIndicadores(v){
+  let h=`<p class="muted" style="margin:0 0 10px">Lance o realizado do mês e escreva a leitura de cada indicador (o que explica o resultado e o que fazer).</p>`;
+  v.indicadores.forEach((i,k)=>{
+    const p=avaliaInd(i);
+    h+=`<div class="card"><h3>${esc(i.nome)} <span class="muted">(${esc(i.un)})</span></h3>
+      <div class="ind-grid">
+        <div><label>Meta</label><input inputmode="decimal" data-ii="${k}" data-c="meta" value="${vIn(i.meta)}"></div>
+        <div><label>Realizado</label><input inputmode="decimal" data-ii="${k}" data-c="realizado" value="${vIn(i.realizado)}" style="border-color:var(--verde)"></div>
+        <div><label>Mês anterior</label><input inputmode="decimal" data-ii="${k}" data-c="anterior" value="${vIn(i.anterior)}"></div>
+      </div>
+      <div class="muted" style="margin-top:6px">Antes da consultoria: ${fmtN(i.antes,i.un)} ${esc(i.antes!=null?i.un:'')}</div>
+      <div class="barra"><i data-indbar="${k}" style="width:${p==null?0:Math.min(100,p)}%"></i></div>
+      <div style="margin-top:6px" data-indchip="${k}">${chipInd(i)}${varAntes(i)}</div>
+      <label>Leitura do indicador</label><textarea data-ii="${k}" data-c="leitura" rows="3" placeholder="Por que ficou assim e o que muda no próximo mês">${esc(i.leitura)}</textarea>
+    </div>`;
+  });
+  h+=`<button class="btn sec full" data-a="addIndVisita">+ Indicador só nesta visita</button>`;
+  $('#app').innerHTML=h;
+}
+
+function aPendencias(v){
+  let h=`<p class="muted" style="margin:0 0 10px">Ações do plano da visita anterior e o que ficou em aberto. Marque o que foi feito e, se não foi, o porquê.</p>`;
+  if(!v.pendencias.length) h+=`<div class="card vazio">Sem pendências herdadas. Na próxima visita, o plano deste mês aparece aqui automaticamente.</div>`;
+  v.pendencias.forEach((p,k)=>{
+    h+=`<div class="card"><div class="row" style="align-items:flex-start"><div><b>${esc(p.acao)}</b><div class="muted">${esc(p.area||'')}${p.responsavel?' · '+esc(p.responsavel):''}${p.prazo?' · prazo '+fmtData(p.prazo):''}${p.origem?' · desde '+fmtMes(p.origem):''}</div></div></div>
+      <div class="status">${Object.entries(PEND_ST).filter(([k])=>k!=='pendente').map(([s,n])=>`<button class="${s==='feito'?'ok':s==='parcial'?'at':'cr'} ${p.status===s?'on':''}" data-a="pst" data-k="${k}" data-s="${s}">${n}</button>`).join('')}</div>
+      ${p.status&&p.status!=='feito'&&p.status!=='pendente'?`<label>Por quê?</label><textarea data-pi="${k}" data-c="motivo" rows="2">${esc(p.motivo)}</textarea>`:''}
+      <div style="text-align:right;margin-top:6px"><button class="btn del peq" data-a="delPend" data-k="${k}">Remover</button></div></div>`;
+  });
+  h+=`<button class="btn sec full" data-a="addPend">+ Pendência manual</button>`;
+  $('#app').innerHTML=h;
+}
+
+function aPlano(v){
+  const areas=v.checklist.map(a=>a.nome);
+  let h=`<p class="muted" style="margin:0 0 10px">Ações para o próximo mês, com responsável e prazo. Viram pendências na próxima visita.</p>`;
+  if(!v.plano.length) h+=`<div class="card vazio">Nenhuma ação ainda.</div>`;
+  v.plano.forEach((p,k)=>{
+    h+=`<div class="card"><label>Ação</label><textarea data-pl="${k}" data-c="acao" rows="2">${esc(p.acao)}</textarea>
+      <div class="row"><div><label>Área</label><select data-pl="${k}" data-c="area"><option value=""></option>${areas.map(a=>`<option ${p.area===a?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
+      <div><label>Prioridade</label><select data-pl="${k}" data-c="prioridade">${PRIOR.map(a=>`<option ${p.prioridade===a?'selected':''}>${a}</option>`).join('')}</select></div></div>
+      <div class="row"><div><label>Responsável</label><input data-pl="${k}" data-c="responsavel" value="${esc(p.responsavel)}"></div>
+      <div><label>Prazo</label><input type="date" data-pl="${k}" data-c="prazo" value="${esc(p.prazo)}"></div></div>
+      <div style="text-align:right;margin-top:8px"><button class="btn del peq" data-a="delPlano" data-k="${k}">Remover</button></div></div>`;
+  });
+  const crit=[];v.checklist.forEach(a=>a.itens.forEach(i=>{if(i.status==='cr'||i.status==='at')crit.push({a:a.nome,i});}));
+  if(crit.length){
+    h+=`<div class="card"><h2>Sugestões do checklist</h2><p class="muted">Itens marcados como Crítico ou Atenção. Toque para virar ação.</p>`;
+    crit.forEach(c=>{h+=`<div class="lista-item" data-a="sugPlano" data-area="${esc(c.a)}" data-nome="${esc(c.i.nome+(c.i.obs?': '+c.i.obs:''))}" data-pri="${c.i.status==='cr'?'Alta':'Média'}"><div class="tx"><b>${esc(c.i.nome)}</b><span>${esc(c.a)}${c.i.obs?' · '+esc(c.i.obs):''}</span></div><span class="chip ${c.i.status}">${ST[c.i.status]}</span></div>`;});
+    h+=`</div>`;
+  }
+  $('#app').innerHTML=h+`<button class="btn fab" data-a="addPlano">+ Ação</button>`;
+}
+
+function aExportar(v,f){
+  const r=contagens(v);
+  const pend=v.pendencias; const fe=pend.filter(p=>p.status==='feito').length;
+  let h=`<div class="card"><h2>Resumo</h2>
+  <table class="resumo-tab"><tr><th>Checklist</th><td>${r.ok} OK · ${r.aten} atenção · ${r.crit} crítico(s) · ${r.fotos} foto(s)</td></tr>
+  <tr><th>Pendências</th><td>${fe} de ${pend.length} concluídas</td></tr>
+  <tr><th>Plano</th><td>${v.plano.length} ação(ões) para o próximo mês</td></tr></table></div>
+  <div class="card"><h2>Metas × realizado</h2><table class="resumo-tab"><tr><th>Indicador</th><th class="num">Meta</th><th class="num">Real.</th><th class="num">Antes</th></tr>
+  ${v.indicadores.map(i=>`<tr><td>${esc(i.nome)}<br><span class="muted">${esc(i.un)}</span></td><td class="num">${fmtN(i.meta,i.un)}</td><td class="num"><b>${fmtN(i.realizado,i.un)}</b></td><td class="num">${fmtN(i.antes,i.un)}</td></tr>`).join('')}</table></div>
+  <div class="card"><h2>Enviar para o relatório</h2>
+  <p class="muted">Gera o arquivo da visita (.json) para o Relatório Mensal ArPec. É só mandar o arquivo no Claude e pedir o relatório mensal.</p>
+  <button class="btn full" data-a="exportar" data-fotos="1">Exportar visita com fotos</button>
+  <button class="btn sec full" data-a="exportar" data-fotos="0">Exportar visita sem fotos (arquivo leve)</button>
+  <button class="btn sec full" data-a="imprimir">Resumo para imprimir / salvar PDF</button></div>`;
+  $('#app').innerHTML=h;
+}
+
+/* ================== AÇÕES ================== */
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('[data-a]'); if(!el) return;
+  const a=el.dataset.a; const d=el.dataset;
+  const v=tela.nome==='visita'?visitas.find(x=>x.id===tela.id):null;
+  switch(a){
+    case 'novaFazenda':{const f=novaFazendaObj();fazendas.push(f);await dbPut('fazendas',f);ir({nome:'fazenda',id:f.id});break;}
+    case 'irFazendas': ir({nome:'fazendas'});break;
+    case 'abrirFazenda': ir({nome:'fazenda',id:d.id});break;
+    case 'addInd':{const f=fazendas.find(x=>x.id===tela.id);f.indicadores.push({id:'ind_'+uid(),nome:'Novo indicador',un:'',sentido:'maior',meta:null,antes:null});await dbPut('fazendas',limpa(f));rFazenda();break;}
+    case 'delInd':{const f=fazendas.find(x=>x.id===tela.id);if(confirm('Remover este indicador da fazenda?')){f.indicadores.splice(+d.k,1);await dbPut('fazendas',limpa(f));rFazenda();}break;}
+    case 'delFazenda':{const f=fazendas.find(x=>x.id===tela.id);const n=visitas.filter(x=>x.fazendaId===f.id).length;
+      if(confirm(`Excluir a fazenda "${f.nome}"${n?` e as ${n} visita(s) dela`:''}? Não dá para desfazer.`)){
+        for(const x of visitas.filter(x=>x.fazendaId===f.id)) await dbDel('visitas',x.id);
+        visitas=visitas.filter(x=>x.fazendaId!==f.id); fazendas=fazendas.filter(x=>x!==f); await dbDel('fazendas',f.id); ir({nome:'fazendas'});}break;}
+    case 'novaVisita':{
+      let fid=fazendas[0].id;
+      if(fazendas.length>1){
+        const op=fazendas.map((f,i)=>`${i+1} - ${f.nome}`).join('\n');
+        const r=prompt('Número da fazenda:\n'+op,'1'); if(!r) return; const f=fazendas[+r-1]; if(!f) return; fid=f.id;
+      }
+      const nv=criarVisita(fid); visitas.push(nv); await dbPut('visitas',nv); ir({nome:'visita',id:nv.id,aba:'geral'});break;}
+    case 'abrirVisita': ir({nome:'visita',id:d.id,aba:'geral'});break;
+    case 'aba': tela.aba=d.k; render(); window.scrollTo(0,0); break;
+    case 'delVisita': if(confirm('Excluir esta visita? Não dá para desfazer.')){await dbDel('visitas',v.id);visitas=visitas.filter(x=>x!==v);ir({nome:'inicio'});}break;
+    case 'st':{const [ka,ki]=d.ci.split('.');const it=v.checklist[+ka].itens[+ki];it.status=it.status===d.k?'':d.k;salvarVisita(v);rVisita();break;}
+    case 'foto': fotoAlvo=d.ci; $('#inFoto').value=''; $('#inFoto').click(); break;
+    case 'delFoto':{if(!confirm('Remover esta foto?'))return;const [ka,ki]=d.ci.split('.');v.checklist[+ka].itens[+ki].fotos.splice(+d.k,1);salvarVisita(v,true);rVisita();break;}
+    case 'addItem':{const n=prompt('Nome do item:');if(!n)return;v.checklist[+d.k].itens.push({id:uid(),nome:n.trim(),status:'',obs:'',fotos:[]});tela.abertas=tela.abertas||{};tela.abertas[d.k]=true;salvarVisita(v,true);rVisita();break;}
+    case 'addArea':{const n=prompt('Nome da área:');if(!n)return;v.checklist.push({id:'area_'+uid(),nome:n.trim(),itens:[]});tela.abertas=tela.abertas||{};tela.abertas[v.checklist.length-1]=true;salvarVisita(v,true);rVisita();break;}
+    case 'addIndVisita':{const n=prompt('Nome do indicador:');if(!n)return;const u=prompt('Unidade (ex.: kg, %, cab):','')||'';v.indicadores.push({id:'ind_'+uid(),nome:n.trim(),un:u,sentido:'maior',meta:null,antes:null,anterior:null,realizado:null,leitura:''});salvarVisita(v,true);rVisita();break;}
+    case 'pst':{const p=v.pendencias[+d.k];p.status=p.status===d.s?'pendente':d.s;salvarVisita(v);rVisita();break;}
+    case 'delPend': if(confirm('Remover esta pendência?')){v.pendencias.splice(+d.k,1);salvarVisita(v,true);rVisita();}break;
+    case 'addPend':{const n=prompt('Descreva a pendência:');if(!n)return;v.pendencias.push({id:uid(),acao:n.trim(),area:'',responsavel:'',prazo:'',prioridade:'Média',status:'pendente',motivo:'',origem:''});salvarVisita(v,true);rVisita();break;}
+    case 'addPlano': v.plano.push({id:uid(),acao:'',area:'',responsavel:'',prazo:'',prioridade:'Média'});salvarVisita(v,true);rVisita();setTimeout(()=>{const t=document.querySelectorAll('[data-c="acao"]');if(t.length){t[t.length-1].focus();t[t.length-1].scrollIntoView({block:'center'});}},50);break;
+    case 'sugPlano': v.plano.push({id:uid(),acao:d.nome,area:d.area,responsavel:'',prazo:'',prioridade:d.pri});salvarVisita(v,true);rVisita();avisoSalvo('Ação adicionada');break;
+    case 'delPlano': if(confirm('Remover esta ação?')){v.plano.splice(+d.k,1);salvarVisita(v,true);rVisita();}break;
+    case 'exportar': exportarVisita(v,d.fotos==='1');break;
+    case 'imprimir': imprimir(v);break;
+    case 'backup': backup();break;
+    case 'importar': $('#inImport').value='';$('#inImport').click();break;
+  }
+});
+const limpa=f=>{const c={...f};delete c._t;return c;};
+
+/* ================== FOTOS ================== */
+$('#inFoto').addEventListener('change',async e=>{
+  const file=e.target.files[0]; if(!file||!fotoAlvo) return;
+  const v=visitas.find(x=>x.id===tela.id); const [ka,ki]=fotoAlvo.split('.');
+  try{
+    const src=await reduzirImagem(file,1280,0.7);
+    const leg=prompt('Legenda da foto (opcional):','')||'';
+    v.checklist[+ka].itens[+ki].fotos.push({id:uid(),src,legenda:leg,data:new Date().toISOString()});
+    tela.abertas=tela.abertas||{};tela.abertas[ka]=true;
+    await salvarVisita(v,true); rVisita();
+  }catch(err){alert('Não foi possível ler a foto.');}
+});
+function reduzirImagem(file,max,q){
+  return new Promise((res,rej)=>{
+    const img=new Image(); const url=URL.createObjectURL(file);
+    img.onload=()=>{let w=img.width,h=img.height; const k=Math.min(1,max/Math.max(w,h)); w=Math.round(w*k);h=Math.round(h*k);
+      const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',q));};
+    img.onerror=rej; img.src=url;
+  });
+}
+
+/* ================== EXPORTAR / IMPORTAR ================== */
+function nomeArq(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'').toLowerCase();}
+async function baixar(obj,nome){
+  const blob=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'});
+  const file=new File([blob],nome,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:nome});return;}catch(e){if(e.name==='AbortError')return;}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+function pacoteVisita(v,comFotos){
+  const f=limpa(fazendaDe(v)); const c=JSON.parse(JSON.stringify(v));
+  if(!comFotos) c.checklist.forEach(a=>a.itens.forEach(i=>{i.fotos=i.fotos.map(ft=>({id:ft.id,legenda:ft.legenda,data:ft.data}));}));
+  const ant=visitaAnterior(v);
+  return {tipo:'arpec-visita-mensal',versao:VERSAO_DADOS,exportado:new Date().toISOString(),comFotos,
+    fazenda:{id:f.id,nome:f.nome,municipio:f.municipio,proprietario:f.proprietario,consultor:f.consultor,inicioConsultoria:f.inicioConsultoria},
+    visita:c,
+    historicoIndicadores:visitas.filter(x=>x.fazendaId===v.fazendaId&&x.mesRef<=v.mesRef).sort((a,b)=>a.mesRef.localeCompare(b.mesRef))
+      .map(x=>({mesRef:x.mesRef,indicadores:x.indicadores.map(i=>({id:i.id,nome:i.nome,un:i.un,meta:i.meta,realizado:i.realizado}))})),
+    visitaAnteriorMes:ant?ant.mesRef:null};
+}
+function exportarVisita(v,comFotos){
+  const f=fazendaDe(v);
+  baixar(pacoteVisita(v,comFotos),`visita_${nomeArq(f.nome)}_${v.mesRef}${comFotos?'':'_sem_fotos'}.json`);
+}
+function backup(){
+  baixar({tipo:'arpec-visita-backup',versao:VERSAO_DADOS,exportado:new Date().toISOString(),fazendas:fazendas.map(limpa),visitas},`backup_visita_mensal_${hoje()}.json`);
+}
+$('#inImport').addEventListener('change',async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  try{
+    const o=JSON.parse(await file.text());
+    if(o.tipo==='arpec-visita-backup'){
+      if(!confirm(`Importar backup com ${o.fazendas.length} fazenda(s) e ${o.visitas.length} visita(s)? Registros com o mesmo código serão substituídos.`)) return;
+      for(const f of o.fazendas) await dbPut('fazendas',f);
+      for(const v of o.visitas) await dbPut('visitas',v);
+    } else if(o.tipo==='arpec-visita-mensal'){
+      if(!fazendas.find(f=>f.id===o.fazenda.id)){
+        const nf=novaFazendaObj(); Object.assign(nf,o.fazenda);
+        nf.indicadores=o.visita.indicadores.map(i=>({id:i.id,nome:i.nome,un:i.un,sentido:i.sentido,meta:i.meta,antes:i.antes}));
+        nf.areas=o.visita.checklist.map(a=>({id:a.id,nome:a.nome,itens:a.itens.map(i=>i.nome)}));
+        await dbPut('fazendas',nf);
+      }
+      if(visitas.find(x=>x.id===o.visita.id)&&!confirm('Esta visita já existe neste celular. Substituir?')) return;
+      o.visita.checklist.forEach(a=>a.itens.forEach(i=>{i.fotos=i.fotos.filter(f=>f.src);}));
+      await dbPut('visitas',o.visita);
+    } else { alert('Arquivo não reconhecido.'); return; }
+    fazendas=await dbAll('fazendas'); visitas=await dbAll('visitas');
+    avisoSalvo('Importado'); ir({nome:'inicio'});
+  }catch(err){alert('Não foi possível importar: '+err.message);}
+});
+
+/* ================== IMPRESSÃO ================== */
+function imprimir(v){
+  const f=fazendaDe(v); const p=$('#print');
+  const linhasCk=[]; const fotos=[];
+  v.checklist.forEach(a=>a.itens.forEach(i=>{
+    if(i.status||i.obs) linhasCk.push(`<tr><td>${esc(a.nome)}</td><td>${esc(i.nome)}</td><td>${ST[i.status]||''}</td><td>${esc(i.obs)}</td></tr>`);
+    i.fotos.forEach(ft=>fotos.push(`<figure><img src="${ft.src}"><figcaption>${esc(a.nome)} – ${esc(i.nome)}${ft.legenda?': '+esc(ft.legenda):''}</figcaption></figure>`));
+  }));
+  p.innerHTML=`<h1>Visita Mensal – ${esc(f.nome)}</h1>
+  <div>Mês de referência: ${esc(fmtMes(v.mesRef))} · Visita em ${fmtData(v.data)}${v.participantes?' · Participantes: '+esc(v.participantes):''}</div>
+  <div>${esc(f.consultor||'')}</div>
+  ${v.execucao?`<h2>O que foi feito no mês</h2><p style="white-space:pre-wrap">${esc(v.execucao)}</p>`:''}
+  ${v.destaques?`<h2>Destaques</h2><p style="white-space:pre-wrap">${esc(v.destaques)}</p>`:''}
+  <h2>Metas × realizado</h2><table><tr><th>Indicador</th><th>Un.</th><th>Antes</th><th>Mês ant.</th><th>Meta</th><th>Realizado</th><th>Leitura</th></tr>
+  ${v.indicadores.map(i=>`<tr><td>${esc(i.nome)}</td><td>${esc(i.un)}</td><td>${fmtN(i.antes,i.un)}</td><td>${fmtN(i.anterior,i.un)}</td><td>${fmtN(i.meta,i.un)}</td><td><b>${fmtN(i.realizado,i.un)}</b></td><td>${esc(i.leitura)}</td></tr>`).join('')}</table>
+  ${v.pendencias.length?`<h2>Pendências da visita anterior</h2><table><tr><th>Ação</th><th>Responsável</th><th>Situação</th><th>Motivo</th></tr>${v.pendencias.map(x=>`<tr><td>${esc(x.acao)}</td><td>${esc(x.responsavel)}</td><td>${PEND_ST[x.status]}</td><td>${esc(x.motivo)}</td></tr>`).join('')}</table>`:''}
+  <h2>Checklist da visita</h2><table><tr><th>Área</th><th>Item</th><th>Situação</th><th>Observação</th></tr>${linhasCk.join('')||'<tr><td colspan="4">Sem registros.</td></tr>'}</table>
+  <h2>Plano para o próximo mês</h2><table><tr><th>Prioridade</th><th>Ação</th><th>Área</th><th>Responsável</th><th>Prazo</th></tr>
+  ${[...v.plano].sort((a,b)=>PRIOR.indexOf(a.prioridade)-PRIOR.indexOf(b.prioridade)).map(x=>`<tr><td>${esc(x.prioridade)}</td><td>${esc(x.acao)}</td><td>${esc(x.area)}</td><td>${esc(x.responsavel)}</td><td>${fmtData(x.prazo)}</td></tr>`).join('')||'<tr><td colspan="5">Sem ações.</td></tr>'}</table>
+  ${v.observacoes?`<h2>Observações gerais</h2><p style="white-space:pre-wrap">${esc(v.observacoes)}</p>`:''}
+  ${fotos.length?`<h2>Registro fotográfico</h2><div class="fotos-print">${fotos.join('')}</div>`:''}`;
+  setTimeout(()=>window.print(),200);
+}
+
+/* ================== INÍCIO ================== */
+(async()=>{
+  try{ await abrirDB(); fazendas=await dbAll('fazendas'); visitas=await dbAll('visitas'); }
+  catch(e){ $('#app').innerHTML='<div class="card">Não foi possível abrir o armazenamento do celular.</div>'; return; }
+  if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();
+  render();
+  if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>

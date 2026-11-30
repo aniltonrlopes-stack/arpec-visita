@@ -109,7 +109,7 @@ details.area .corpo{padding:0 12px 12px}
 <script>
 "use strict";
 /* ================== CONSTANTES ================== */
-const VERSAO_DADOS = 1;
+const VERSAO_DADOS = 2;
 const INDICADORES_PADRAO = [
   {id:'gmd', nome:'GMD recria/engorda (peso vivo)', un:'kg/dia', sentido:'maior'},
   {id:'arrobas', nome:'@ produzidas no mês', un:'@', sentido:'maior'},
@@ -134,6 +134,7 @@ const AREAS_PADRAO = [
 const ST = {ok:'OK', at:'Atenção', cr:'Crítico', na:'N/A'};
 const PRIOR = ['Alta','Média','Baixa'];
 const PEND_ST = {pendente:'Pendente', feito:'Feito', parcial:'Parcial', nao:'Não feito'};
+const ORIGENS = ['Cronograma','Desvio de indicador','Pendência','Checklist','Outra'];
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 
 /* ================== BANCO (IndexedDB) ================== */
@@ -294,16 +295,18 @@ function visitaAnterior(v){
 function criarVisita(fazendaId){
   const f=fazendas.find(x=>x.id===fazendaId);
   const d=new Date(); const mesRef=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-  const v={id:uid(),versao:VERSAO_DADOS,fazendaId,data:hoje(),mesRef,participantes:'',execucao:'',destaques:'',observacoes:'',
+  const v={id:uid(),versao:VERSAO_DADOS,fazendaId,data:hoje(),mesRef,participantes:'',execucao:'',ocorrencias:'',destaques:'',observacoes:'',
     checklist:f.areas.map(a=>({id:a.id,nome:a.nome,itens:a.itens.map(n=>({id:uid(),nome:n,status:'',obs:'',fotos:[]}))})),
-    indicadores:f.indicadores.map(i=>({id:i.id,nome:i.nome,un:i.un,sentido:i.sentido,meta:i.meta,antes:i.antes,anterior:null,realizado:null,leitura:''})),
+    indicadores:f.indicadores.map(i=>({id:i.id,nome:i.nome,un:i.un,sentido:i.sentido,meta:i.meta,antes:i.antes,anterior:null,realizado:null,acum:null,leitura:''})),
     pendencias:[],plano:[],criado:new Date().toISOString()};
   // herda da visita anterior
   const ant=visitaAnterior(v);
   if(ant){
     ant.plano.forEach(p=>v.pendencias.push({id:uid(),acao:p.acao,area:p.area,responsavel:p.responsavel,prazo:p.prazo,prioridade:p.prioridade,status:'pendente',motivo:'',origem:ant.mesRef}));
+    // acumulado da safra começa de novo em julho (safra jul–jun)
+    const novaSafra=v.mesRef.slice(5)==='07';
     ant.pendencias.filter(p=>p.status==='nao'||p.status==='parcial'||p.status==='pendente').forEach(p=>v.pendencias.push({...p,id:uid(),status:'pendente',motivo:'',origem:p.origem||ant.mesRef}));
-    v.indicadores.forEach(i=>{const a=ant.indicadores.find(x=>x.id===i.id);if(a){i.anterior=a.realizado; if(a.meta!=null) i.meta=a.meta;}});
+    v.indicadores.forEach(i=>{const a=ant.indicadores.find(x=>x.id===i.id);if(a){i.anterior=a.realizado; if(a.meta!=null) i.meta=a.meta; if(!novaSafra&&a.acum!=null) i.acumAnterior=a.acum;}});
   }
   return v;
 }
@@ -328,7 +331,7 @@ function campoVisita(e,v){
   const t=e.target; const d=t.dataset;
   if(d.v){v[d.v]=t.value; if(d.v==='mesRef') setHeader(fazendaDe(v).nome,'Visita de '+fmtMes(v.mesRef),true);}
   else if(d.ci){const [a,i]=d.ci.split('.');v.checklist[+a].itens[+i][d.c]=t.value;}
-  else if(d.ii){const i=v.indicadores[+d.ii];if(['meta','antes','anterior','realizado'].includes(d.c)){i[d.c]=numIn(t.value);atualizaInd(+d.ii,i);}else i[d.c]=t.value;}
+  else if(d.ii){const i=v.indicadores[+d.ii];if(['meta','antes','anterior','realizado','acum'].includes(d.c)){i[d.c]=numIn(t.value);atualizaInd(+d.ii,i);}else i[d.c]=t.value;}
   else if(d.pi){v.pendencias[+d.pi][d.c]=t.value;}
   else if(d.pl){v.plano[+d.pl][d.c]=t.value;}
   else return;
@@ -345,6 +348,9 @@ function aGeral(v,f){
     <div class="card"><h2>O que foi feito no mês</h2>
     <p class="muted">Principais atividades executadas desde a última visita.</p>
     <textarea data-v="execucao" rows="5">${esc(v.execucao)}</textarea></div>
+    <div class="card"><h2>Ocorrências do mês</h2>
+    <p class="muted">Clima, sanidade, mortes, compras e vendas, e o que foi feito fora do plano.</p>
+    <textarea data-v="ocorrencias" rows="4">${esc(v.ocorrencias)}</textarea></div>
     <div class="card"><h2>Destaques</h2><textarea data-v="destaques" rows="4" placeholder="Pontos positivos e conquistas do mês">${esc(v.destaques)}</textarea></div>
     <div class="card"><h2>Observações gerais</h2><textarea data-v="observacoes" rows="4">${esc(v.observacoes)}</textarea></div>
     <div class="card"><h2>Andamento</h2><p class="muted">Checklist: ${r.ok+r.aten+r.crit+contaNA(v)} de ${r.tot} itens avaliados · ${r.fotos} foto(s)<br>Indicadores com realizado: ${v.indicadores.filter(i=>i.realizado!=null).length} de ${v.indicadores.length}<br>Pendências revisadas: ${v.pendencias.filter(p=>p.status!=='pendente').length} de ${v.pendencias.length}<br>Ações no plano: ${v.plano.length}</p></div>
@@ -376,10 +382,17 @@ function avaliaInd(i){
   const p = i.sentido==='menor' ? i.meta/i.realizado*100 : i.realizado/i.meta*100;
   return p;
 }
+// Mesma regra do Relatório Mensal ArPec: até 5% de desvio = no rumo; 5–15% = atenção; acima de 15% = desvio
+function desvioInd(i){
+  if(i.realizado==null||i.meta==null||i.meta===0) return null;
+  const d = i.sentido==='menor' ? (i.realizado-i.meta)/Math.abs(i.meta)*100 : (i.meta-i.realizado)/Math.abs(i.meta)*100;
+  return Math.max(0,d);
+}
+function statusInd(i){const d=desvioInd(i); if(d==null) return 'cinza'; return d<=5?'verde':d<=15?'amarelo':'vermelho';}
 function chipInd(i){
-  const p=avaliaInd(i); if(p==null) return '<span class="chip">sem comparação</span>';
-  const c=p>=100?'ok':p>=90?'at':'cr';
-  const t=i.sentido==='menor'?(i.realizado<=i.meta?'dentro da meta':'acima da meta'):(p>=100?'meta atingida':Math.round(p)+'% da meta');
+  const s=statusInd(i); if(s==='cinza') return '<span class="chip">sem comparação</span>';
+  const c={verde:'ok',amarelo:'at',vermelho:'cr'}[s]; const d=desvioInd(i);
+  const t={verde:'no rumo',amarelo:'atenção',vermelho:'desvio'}[s]+(d>0?` (${d.toLocaleString('pt-BR',{maximumFractionDigits:1})}% ${i.sentido==='menor'?'acima':'abaixo'} da meta)`:'');
   return `<span class="chip ${c}">${t}</span>`;
 }
 function atualizaInd(k,i){
@@ -401,6 +414,8 @@ function aIndicadores(v){
         <div><label>Realizado</label><input inputmode="decimal" data-ii="${k}" data-c="realizado" value="${vIn(i.realizado)}" style="border-color:var(--verde)"></div>
         <div><label>Mês anterior</label><input inputmode="decimal" data-ii="${k}" data-c="anterior" value="${vIn(i.anterior)}"></div>
       </div>
+      <div class="ind-grid"><div><label>Acum. safra</label><input inputmode="decimal" data-ii="${k}" data-c="acum" value="${vIn(i.acum)}"></div>
+        <div style="grid-column:span 2"><label>&nbsp;</label><div class="muted" style="padding-top:8px">${i.acumAnterior!=null?'Acum. até o mês anterior: '+fmtN(i.acumAnterior,i.un):'Opcional (média ou soma desde o início da safra)'}</div></div></div>
       <div class="muted" style="margin-top:6px">Antes da consultoria: ${fmtN(i.antes,i.un)} ${esc(i.antes!=null?i.un:'')}</div>
       <div class="barra"><i data-indbar="${k}" style="width:${p==null?0:Math.min(100,p)}%"></i></div>
       <div style="margin-top:6px" data-indchip="${k}">${chipInd(i)}${varAntes(i)}</div>
@@ -432,6 +447,7 @@ function aPlano(v){
     h+=`<div class="card"><label>Ação</label><textarea data-pl="${k}" data-c="acao" rows="2">${esc(p.acao)}</textarea>
       <div class="row"><div><label>Área</label><select data-pl="${k}" data-c="area"><option value=""></option>${areas.map(a=>`<option ${p.area===a?'selected':''}>${esc(a)}</option>`).join('')}</select></div>
       <div><label>Prioridade</label><select data-pl="${k}" data-c="prioridade">${PRIOR.map(a=>`<option ${p.prioridade===a?'selected':''}>${a}</option>`).join('')}</select></div></div>
+      <label>Origem</label><select data-pl="${k}" data-c="origem"><option value=""></option>${ORIGENS.map(a=>`<option ${p.origem===a?'selected':''}>${a}</option>`).join('')}</select>
       <div class="row"><div><label>Responsável</label><input data-pl="${k}" data-c="responsavel" value="${esc(p.responsavel)}"></div>
       <div><label>Prazo</label><input type="date" data-pl="${k}" data-c="prazo" value="${esc(p.prazo)}"></div></div>
       <div style="text-align:right;margin-top:8px"><button class="btn del peq" data-a="delPlano" data-k="${k}">Remover</button></div></div>`;
@@ -454,8 +470,9 @@ function aExportar(v,f){
   <tr><th>Plano</th><td>${v.plano.length} ação(ões) para o próximo mês</td></tr></table></div>
   <div class="card"><h2>Metas × realizado</h2><table class="resumo-tab"><tr><th>Indicador</th><th class="num">Meta</th><th class="num">Real.</th><th class="num">Antes</th></tr>
   ${v.indicadores.map(i=>`<tr><td>${esc(i.nome)}<br><span class="muted">${esc(i.un)}</span></td><td class="num">${fmtN(i.meta,i.un)}</td><td class="num"><b>${fmtN(i.realizado,i.un)}</b></td><td class="num">${fmtN(i.antes,i.un)}</td></tr>`).join('')}</table></div>
-  <div class="card"><h2>Enviar para o relatório</h2>
-  <p class="muted">Gera o arquivo da visita (.json) para o Relatório Mensal ArPec. É só mandar o arquivo no Claude e pedir o relatório mensal.</p>
+  ${conferencia(v)}
+  <div class="card"><h2>Enviar para o Relatório Mensal ArPec</h2>
+  <p class="muted">Gera o arquivo da visita (.json). Mande o arquivo no Claude junto com o relatório do mês anterior (.docx) e peça "relatório mensal". O que estiver em branco aqui o Claude pergunta de uma vez só.</p>
   <button class="btn full" data-a="exportar" data-fotos="1">Exportar visita com fotos</button>
   <button class="btn sec full" data-a="exportar" data-fotos="0">Exportar visita sem fotos (arquivo leve)</button>
   <button class="btn sec full" data-a="imprimir">Resumo para imprimir / salvar PDF</button></div>`;
@@ -496,8 +513,8 @@ document.addEventListener('click',async e=>{
     case 'pst':{const p=v.pendencias[+d.k];p.status=p.status===d.s?'pendente':d.s;salvarVisita(v);rVisita();break;}
     case 'delPend': if(confirm('Remover esta pendência?')){v.pendencias.splice(+d.k,1);salvarVisita(v,true);rVisita();}break;
     case 'addPend':{const n=prompt('Descreva a pendência:');if(!n)return;v.pendencias.push({id:uid(),acao:n.trim(),area:'',responsavel:'',prazo:'',prioridade:'Média',status:'pendente',motivo:'',origem:''});salvarVisita(v,true);rVisita();break;}
-    case 'addPlano': v.plano.push({id:uid(),acao:'',area:'',responsavel:'',prazo:'',prioridade:'Média'});salvarVisita(v,true);rVisita();setTimeout(()=>{const t=document.querySelectorAll('[data-c="acao"]');if(t.length){t[t.length-1].focus();t[t.length-1].scrollIntoView({block:'center'});}},50);break;
-    case 'sugPlano': v.plano.push({id:uid(),acao:d.nome,area:d.area,responsavel:'',prazo:'',prioridade:d.pri});salvarVisita(v,true);rVisita();avisoSalvo('Ação adicionada');break;
+    case 'addPlano': v.plano.push({id:uid(),acao:'',area:'',responsavel:'',prazo:'',prioridade:'Média',origem:''});salvarVisita(v,true);rVisita();setTimeout(()=>{const t=document.querySelectorAll('[data-c="acao"]');if(t.length){t[t.length-1].focus();t[t.length-1].scrollIntoView({block:'center'});}},50);break;
+    case 'sugPlano': v.plano.push({id:uid(),acao:d.nome,area:d.area,responsavel:'',prazo:'',prioridade:d.pri,origem:'Checklist'});salvarVisita(v,true);rVisita();avisoSalvo('Ação adicionada');break;
     case 'delPlano': if(confirm('Remover esta ação?')){v.plano.splice(+d.k,1);salvarVisita(v,true);rVisita();}break;
     case 'exportar': exportarVisita(v,d.fotos==='1');break;
     case 'imprimir': imprimir(v);break;
@@ -505,6 +522,19 @@ document.addEventListener('click',async e=>{
     case 'importar': $('#inImport').value='';$('#inImport').click();break;
   }
 });
+function conferencia(v){
+  const falta=[];
+  const pend=v.pendencias.filter(p=>p.status==='pendente').length; if(pend) falta.push(`${pend} pendência(s) sem situação (feito/parcial/não feito)`);
+  const sm=v.pendencias.filter(p=>(p.status==='nao'||p.status==='parcial')&&!String(p.motivo||'').trim()).length; if(sm) falta.push(`${sm} pendência(s) não feita(s)/parcial(is) sem motivo`);
+  const sr=v.indicadores.filter(i=>i.realizado==null).length; if(sr) falta.push(`${sr} indicador(es) sem realizado`);
+  const sl=v.indicadores.filter(i=>i.realizado!=null&&!String(i.leitura||'').trim()).length; if(sl) falta.push(`${sl} indicador(es) com realizado e sem leitura`);
+  const sa=v.indicadores.filter(i=>i.antes==null).length; if(sa) falta.push(`${sa} indicador(es) sem valor de antes da consultoria (marco zero)`);
+  const rv=v.indicadores.filter(i=>statusInd(i)==='vermelho'||statusInd(i)==='amarelo').length;
+  if(rv&&!v.plano.some(p=>p.origem==='Desvio de indicador')) falta.push(`${rv} indicador(es) em atenção/desvio e nenhuma ação com origem "Desvio de indicador" no plano`);
+  const sp=v.plano.filter(p=>!p.responsavel||!p.prazo).length; if(sp) falta.push(`${sp} ação(ões) do plano sem responsável ou prazo`);
+  if(!falta.length) return `<div class="card"><h2>Conferência</h2><p class="muted">Tudo preenchido para o relatório.</p></div>`;
+  return `<div class="card"><h2>Conferência para o relatório</h2><p class="muted">Pode exportar assim mesmo; estes pontos vão virar perguntas ou [confirmar] no relatório:</p><ul style="margin:6px 0 0 18px;padding:0;font-size:14px">${falta.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
 const limpa=f=>{const c={...f};delete c._t;return c;};
 
 /* ================== FOTOS ================== */
@@ -546,7 +576,8 @@ function pacoteVisita(v,comFotos){
     fazenda:{id:f.id,nome:f.nome,municipio:f.municipio,proprietario:f.proprietario,consultor:f.consultor,inicioConsultoria:f.inicioConsultoria},
     visita:c,
     historicoIndicadores:visitas.filter(x=>x.fazendaId===v.fazendaId&&x.mesRef<=v.mesRef).sort((a,b)=>a.mesRef.localeCompare(b.mesRef))
-      .map(x=>({mesRef:x.mesRef,indicadores:x.indicadores.map(i=>({id:i.id,nome:i.nome,un:i.un,meta:i.meta,realizado:i.realizado}))})),
+      .map(x=>({mesRef:x.mesRef,indicadores:x.indicadores.map(i=>({id:i.id,nome:i.nome,un:i.un,sentido:i.sentido,meta:i.meta,antes:i.antes,realizado:i.realizado,acum:i.acum??null}))})),
+    statusIndicadores:Object.fromEntries(c.indicadores.map(i=>[i.id,statusInd(i)])),
     visitaAnteriorMes:ant?ant.mesRef:null};
 }
 function exportarVisita(v,comFotos){
@@ -592,6 +623,7 @@ function imprimir(v){
   <div>Mês de referência: ${esc(fmtMes(v.mesRef))} · Visita em ${fmtData(v.data)}${v.participantes?' · Participantes: '+esc(v.participantes):''}</div>
   <div>${esc(f.consultor||'')}</div>
   ${v.execucao?`<h2>O que foi feito no mês</h2><p style="white-space:pre-wrap">${esc(v.execucao)}</p>`:''}
+  ${v.ocorrencias?`<h2>Ocorrências do mês</h2><p style="white-space:pre-wrap">${esc(v.ocorrencias)}</p>`:''}
   ${v.destaques?`<h2>Destaques</h2><p style="white-space:pre-wrap">${esc(v.destaques)}</p>`:''}
   <h2>Metas × realizado</h2><table><tr><th>Indicador</th><th>Un.</th><th>Antes</th><th>Mês ant.</th><th>Meta</th><th>Realizado</th><th>Leitura</th></tr>
   ${v.indicadores.map(i=>`<tr><td>${esc(i.nome)}</td><td>${esc(i.un)}</td><td>${fmtN(i.antes,i.un)}</td><td>${fmtN(i.anterior,i.un)}</td><td>${fmtN(i.meta,i.un)}</td><td><b>${fmtN(i.realizado,i.un)}</b></td><td>${esc(i.leitura)}</td></tr>`).join('')}</table>

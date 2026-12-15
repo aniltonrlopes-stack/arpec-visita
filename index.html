@@ -587,8 +587,18 @@ function exportarVisita(v,comFotos){
 function backup(){
   baixar({tipo:'arpec-visita-backup',versao:VERSAO_DADOS,exportado:new Date().toISOString(),fazendas:fazendas.map(limpa),visitas},`backup_visita_mensal_${hoje()}.json`);
 }
-$('#inImport').addEventListener('change',async e=>{
-  const file=e.target.files[0]; if(!file) return;
+$('#inImport').addEventListener('change',e=>{ const file=e.target.files[0]; if(file) importarArquivo(file); });
+// arquivo recebido pelo "Compartilhar" do WhatsApp (o service worker guarda e abre o app com ?recebido=1)
+async function importarCompartilhado(){
+  if(!/[?&]recebido=1/.test(location.search)) return;
+  history.replaceState(null,'',location.pathname);
+  try{
+    const c=await caches.open('arpec-visita-share'), url=new URL('share-file',location.href).href, r=await c.match(url);
+    if(!r){alert('Não chegou nenhum arquivo. Tente compartilhar de novo ou use "Importar arquivo".');return;}
+    await c.delete(url); await importarArquivo(r);
+  }catch(err){alert('Não foi possível receber o arquivo: '+err.message);}
+}
+async function importarArquivo(file){
   try{
     const o=JSON.parse(await file.text());
     if(o.tipo==='arpec-visita-backup'){
@@ -609,7 +619,7 @@ $('#inImport').addEventListener('change',async e=>{
     fazendas=await dbAll('fazendas'); visitas=await dbAll('visitas');
     avisoSalvo('Importado'); ir({nome:'inicio'});
   }catch(err){alert('Não foi possível importar: '+err.message);}
-});
+}
 
 /* ================== IMPRESSÃO ================== */
 function imprimir(v){
@@ -642,6 +652,7 @@ function imprimir(v){
   catch(e){ $('#app').innerHTML='<div class="card">Não foi possível abrir o armazenamento do celular.</div>'; return; }
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist();
   render();
+  importarCompartilhado();
   if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>

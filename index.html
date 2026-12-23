@@ -153,6 +153,7 @@ details.area .corpo{padding:0 12px 12px}
 <div class="salvo" id="salvo">Salvo</div>
 <div id="print"></div>
 <input type="file" id="inFoto" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="inGaleria" accept="image/*" multiple style="display:none">
 <input type="file" id="inImport" accept=".json,application/json" style="display:none">
 
 <script>
@@ -291,7 +292,7 @@ function salvarVisita(v,imediato){
   const go=()=>dbPut('visitas',v).then(avisoSalvo);
   if(imediato) return go(); tSalvar=setTimeout(go,500);
 }
-function avisoSalvo(txt){const e=$('#salvo');e.textContent=txt||'Salvo';e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1100);}
+function avisoSalvo(txt,ms){const e=$('#salvo');e.textContent=txt||'Salvo';e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms||1100);}
 
 /* ================== NAVEGAÇÃO ================== */
 function ir(nova){tela=nova;render();window.scrollTo(0,0);}
@@ -470,8 +471,8 @@ function aChecklist(v){
       h+=`<div class="item"><div class="nome">${esc(it.nome)}</div>
         <div class="status">${Object.entries(ST).map(([k,n])=>`<button class="${k} ${it.status===k?'on':''}" data-a="st" data-ci="${ka}.${ki}" data-k="${k}">${n}</button>`).join('')}</div>
         <textarea data-ci="${ka}.${ki}" data-c="obs" rows="2" placeholder="Observação">${esc(it.obs)}</textarea>
-        <div class="fotos">${it.fotos.map((ft,kf)=>`<div class="f"><img src="${ft.src}" alt=""><button class="x" data-a="delFoto" data-ci="${ka}.${ki}" data-k="${kf}">×</button><input class="leg" data-fl="${ka}.${ki}.${kf}" value="${esc(ft.legenda)}" placeholder="Legenda"></div>`).join('')}
-        <button class="addfoto" data-a="foto" data-ci="${ka}.${ki}">+ Foto</button></div></div>`;
+        <div class="fotos">${it.fotos.map((ft,kf)=>`<div class="f"><img src="${ft.src}" alt="${esc(ft.legenda)}" data-a="legFoto" data-ci="${ka}.${ki}" data-k="${kf}"><button class="x" data-a="delFoto" data-ci="${ka}.${ki}" data-k="${kf}">×</button><input class="leg" data-fl="${ka}.${ki}.${kf}" value="${esc(ft.legenda)}" placeholder="Legenda"></div>`).join('')}
+        ${noPC?`<button class="addfoto" data-a="galeria" data-ci="${ka}.${ki}">+ Foto</button>`:`<button class="addfoto" data-a="foto" data-ci="${ka}.${ki}">Tirar foto</button><button class="addfoto" data-a="galeria" data-ci="${ka}.${ki}">Galeria</button>`}</div></div>`;
     });
     h+=`<button class="btn sec peq" style="margin-top:8px" data-a="addItem" data-k="${ka}">+ Item nesta área</button></div></details>`;
   });
@@ -492,17 +493,18 @@ function aTarefas(v){
   const pessoas=[...new Set(v.tarefas.map(t=>t.responsavel).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   if(tela.pessoa&&!pessoas.includes(tela.pessoa)) tela.pessoa='';
   let h='';
-  if(!v.tarefas.length) h+=`<div class="card vazio">Nenhuma tarefa ainda.<br>Importe o arquivo de tarefas (relatório anterior + reuniões semanais) ou lance aqui.<button class="btn sec full" data-a="importar">Importar tarefas</button></div>`;
+  if(!v.tarefas.length) h+=`<div class="card vazio">Nenhuma tarefa ainda.<br>Importe o arquivo de tarefas (relatório anterior + reuniões semanais) ou lance aqui.<button class="btn sec full" data-a="importar">Importar tarefas</button><button class="btn full" data-a="addTar">+ Nova tarefa</button></div>`;
   else{
     h+=`<div class="card"><h2>Tarefas combinadas</h2>${numeros(v)}<p class="muted" style="margin:8px 0 0">Suspensas, canceladas e as que só vencem depois do mês ficam fora da conta. As remarcadas neste mês contam.</p></div>
     <div class="filtros">${Object.entries(FILTROS).map(([k,[n,f]])=>{const q=v.tarefas.filter(f).length;return q||k==='todas'?`<button class="${tela.filtro===k?'on':''}" data-a="filtro" data-k="${k}">${n} (${q})</button>`:'';}).join('')}</div>
+    <button class="btn full" data-a="addTar" style="margin:0 0 10px">+ Nova tarefa</button>
     <select id="fPessoa" aria-label="Filtrar por pessoa" style="margin-bottom:10px"><option value="">Todas as pessoas</option>${pessoas.map(p=>`<option ${tela.pessoa===p?'selected':''}>${esc(p)}</option>`).join('')}</select>`;
     const ordem={atrasada:0,nao_feita:1,aberta:2,andamento:2,feita:3,suspensa:4,cancelada:5}, o=t=>tarAtrasada(t)?0:ordem[t.status];
     const ls=v.tarefas.filter(t=>FILTROS[tela.filtro][1](t)&&(!tela.pessoa||t.responsavel===tela.pessoa)).sort((a,b)=>o(a)-o(b)||(a.prazo||'9').localeCompare(b.prazo||'9'));
     if(!ls.length) h+=`<div class="card vazio">Nenhuma tarefa neste filtro.</div>`;
     ls.forEach(t=>{h+=cartaoTarefa(t,v);});
   }
-  $('#app').innerHTML=h+`<button class="btn fab" data-a="addTar">+ Tarefa</button>`;
+  $('#app').innerHTML=h;
   const fp=$('#fPessoa'); if(fp) fp.onchange=()=>{tela.pessoa=fp.value;rVisita();};
 }
 function cartaoTarefa(t,v){
@@ -525,7 +527,7 @@ function detalheTarefa(t){
     <div class="dupla"><div><label>Por que atrasou ou foi remarcada</label>${sel('motivoCat',TAR_MOTIVOS)}<textarea data-ti="${t.id}" data-c="motivo" rows="2" placeholder="Detalhe do motivo" style="margin-top:6px">${esc(t.motivo)}</textarea></div>
     <div><label>O que vi em campo</label><textarea data-ti="${t.id}" data-c="obs" rows="4">${esc(t.obs)}</textarea></div></div>
     ${t.status!=='feita'?`<label>Remarcar para</label><div class="row"><input type="date" id="rm-${t.id}"><button class="btn sec" style="flex:0 0 auto" data-a="remarcar" data-id="${t.id}">Remarcar</button></div>`:''}
-    <div class="row" style="margin-top:10px"><button class="btn sec peq" data-a="detTar" data-id="${t.id}">Fechar</button>${t.status!=='cancelada'?`<button class="btn sec peq" data-a="tst" data-id="${t.id}" data-k="cancelada">Cancelada ou transferida</button>`:''}${tarAberta(t)?`<button class="btn sec peq" data-a="tarPlano" data-id="${t.id}">Levar ao próximo mês</button>`:''}<button class="btn del peq" data-a="delTar" data-id="${t.id}">Remover</button></div></div>`;
+    <div class="row" style="margin-top:10px"><button class="btn peq" data-a="okTar">Concluir</button>${t.status!=='cancelada'?`<button class="btn sec peq" data-a="tst" data-id="${t.id}" data-k="cancelada">Cancelada ou transferida</button>`:''}${tarAberta(t)?`<button class="btn sec peq" data-a="tarPlano" data-id="${t.id}">Levar ao próximo mês</button>`:''}<button class="btn del peq" data-a="delTar" data-id="${t.id}">Remover</button></div></div>`;
 }
 function aTextos(v){
   const c=(k,t,d,r)=>`<div class="card"><h2>${t}</h2><p class="muted">${d}</p><textarea data-tx="${k}" rows="${r}">${esc(v.textos[k])}</textarea></div>`;
@@ -541,6 +543,7 @@ function aTextos(v){
 function aPlano(v){
   const areas=TAR_AREAS;
   let h=`<p class="muted" style="margin:0 0 10px">Prioridades do próximo mês, com responsável e prazo. Elas aparecem na aba Tarefas da próxima visita, marcadas como “relatório anterior”.</p>`;
+  h+=`<button class="btn full" data-a="addPlano" style="margin:0 0 12px">+ Nova ação</button>`;
   if(!v.plano.length) h+=`<div class="card vazio">Nenhuma ação ainda.</div>`;
   v.plano.forEach((p,k)=>{
     h+=`<div class="card"><div class="linha"><div class="cheia"><label>Ação</label><textarea data-pl="${k}" data-c="acao" rows="2">${esc(p.acao)}</textarea></div>
@@ -549,7 +552,7 @@ function aPlano(v){
       <div><label>Origem</label><select data-pl="${k}" data-c="origem"><option value=""></option>${ORIGENS.map(a=>`<option ${p.origem===a?'selected':''}>${a}</option>`).join('')}</select></div>
       <div class="row"><div><label>Responsável</label><input data-pl="${k}" data-c="responsavel" value="${esc(p.responsavel)}"></div>
       <div><label>Prazo</label><input type="date" data-pl="${k}" data-c="prazo" value="${esc(p.prazo)}"></div></div></div>
-      <div style="text-align:right;margin-top:8px"><button class="btn del peq" data-a="delPlano" data-k="${k}">Remover</button></div></div>`;
+      <div style="display:flex;justify-content:space-between;margin-top:10px"><button class="btn peq" data-a="okPlano">Concluir</button><button class="btn del peq" data-a="delPlano" data-k="${k}">Remover</button></div></div>`;
   });
   const noPlano=new Set(v.plano.map(p=>p.acao.trim().toLowerCase()));
   const pend=v.tarefas.filter(t=>(tarAberta(t)||(t.status==='feita'&&t.conferida==='nao'))&&!noPlano.has(t.acao.trim().toLowerCase()));
@@ -564,7 +567,7 @@ function aPlano(v){
     crit.forEach(c=>{h+=`<div class="lista-item" data-a="sugPlano" data-area="${esc(c.a)}" data-nome="${esc(c.i.nome+(c.i.obs?': '+c.i.obs:''))}" data-pri="${c.i.status==='cr'?'Alta':'Média'}"><div class="tx"><b>${esc(c.i.nome)}</b><span>${esc(c.a)}${c.i.obs?' · '+esc(c.i.obs):''}</span></div><span class="chip ${c.i.status}">${ST[c.i.status]}</span></div>`;});
     h+=`</div>`;
   }
-  $('#app').innerHTML=h+`<button class="btn fab" data-a="addPlano">+ Ação</button>`;
+  $('#app').innerHTML=h;
 }
 
 function tabCumpr(ls,tit){
@@ -610,10 +613,13 @@ document.addEventListener('click',async e=>{
     case 'delVisita': if(confirm('Excluir esta visita? Não dá para desfazer.')){await dbDel('visitas',v.id);visitas=visitas.filter(x=>x!==v);ir({nome:'inicio'});}break;
     case 'st':{const [ka,ki]=d.ci.split('.');const it=v.checklist[+ka].itens[+ki];it.status=it.status===d.k?'':d.k;salvarVisita(v);rVisita();break;}
     case 'foto': fotoAlvo=d.ci; $('#inFoto').value=''; $('#inFoto').click(); break;
+    case 'galeria': fotoAlvo=d.ci; $('#inGaleria').value=''; $('#inGaleria').click(); break;
+    case 'legFoto':{if(noPC)break;const [ka,ki]=d.ci.split('.');const ft=v.checklist[+ka].itens[+ki].fotos[+d.k];const n=prompt('Legenda da foto:',ft.legenda||'');if(n===null)break;ft.legenda=n.trim();salvarVisita(v,true);break;}
     case 'delFoto':{if(!confirm('Remover esta foto?'))return;const [ka,ki]=d.ci.split('.');v.checklist[+ka].itens[+ki].fotos.splice(+d.k,1);salvarVisita(v,true);rVisita();break;}
     case 'addItem':{const n=prompt('Nome do item:');if(!n)return;v.checklist[+d.k].itens.push({id:uid(),nome:n.trim(),status:'',obs:'',fotos:[]});tela.abertas=tela.abertas||{};tela.abertas[d.k]=true;salvarVisita(v,true);rVisita();break;}
     case 'addArea':{const n=prompt('Nome da área:');if(!n)return;v.checklist.push({id:'area_'+uid(),nome:n.trim(),itens:[]});tela.abertas=tela.abertas||{};tela.abertas[v.checklist.length-1]=true;salvarVisita(v,true);rVisita();break;}
     case 'filtro': tela.filtro=d.k;rVisita();break;
+    case 'okTar': tela.det=null; await salvarVisita(v,true); rVisita(); avisoSalvo('Tarefa salva'); break;
     case 'detTar': tela.det=tela.det===d.id?null:d.id;rVisita();break;
     case 'tst':{const t=v.tarefas.find(x=>x.id===d.id);t.status=t.status===d.k?'aberta':d.k;t.editado=Date.now();
       if(t.status==='feita'){t.concluidaEm=t.concluidaEm||hoje();}else{t.concluidaEm='';t.conferida='';t.noPrazo='';}
@@ -629,6 +635,7 @@ document.addEventListener('click',async e=>{
     case 'evol':{const c=v.campoAnterior.find(x=>x.id===d.id);c.evolucao=c.evolucao===d.k?'':d.k;salvarVisita(v);rVisita();break;}
     case 'addPlano': v.plano.push({id:uid(),acao:'',area:'',responsavel:'',prazo:'',prioridade:'Média',origem:''});salvarVisita(v,true);rVisita();setTimeout(()=>{const t=document.querySelectorAll('[data-c="acao"]');if(t.length){t[t.length-1].focus();t[t.length-1].scrollIntoView({block:'center'});}},50);break;
     case 'sugPlano': v.plano.push({id:uid(),acao:d.nome,area:({'Cuidados com o rebanho':'Rebanho e sanidade','Cochos e suplementação':'Suplementação','Registros e sistemas':'Sistemas','Equipe':'Gestão e comercial'})[d.area]||(TAR_AREAS.includes(d.area)?d.area:''),responsavel:'',prazo:'',prioridade:d.pri,origem:'Visita'});salvarVisita(v,true);rVisita();avisoSalvo('Ação adicionada');break;
+    case 'okPlano': await salvarVisita(v,true); rVisita(); avisoSalvo('Ação salva'); break;
     case 'delPlano': if(confirm('Remover esta ação?')){v.plano.splice(+d.k,1);salvarVisita(v,true);rVisita();}break;
     case 'exportar': exportarVisita(v,d.fotos==='1');break;
     case 'imprimir': imprimir(v);break;
@@ -654,19 +661,18 @@ const limpa=f=>{const c={...f};delete c._t;return c;};
 
 /* ================== FOTOS ================== */
 const noPC=matchMedia('(hover:hover) and (pointer:fine)').matches;
-if(noPC){$('#inFoto').removeAttribute('capture');$('#inFoto').multiple=true;}
-$('#inFoto').addEventListener('change',async e=>{
+['#inFoto','#inGaleria'].forEach(q=>$(q).addEventListener('change',async e=>{
   const files=[...e.target.files]; if(!files.length||!fotoAlvo) return;
   const v=visitas.find(x=>x.id===tela.id); const [ka,ki]=fotoAlvo.split('.');
   try{
     for(const file of files){
     const src=await reduzirImagem(file,1280,0.7);
-    const leg=noPC?'':prompt('Legenda da foto (opcional):','')||'';
+    const leg=noPC||files.length>1?'':prompt('Legenda da foto (opcional):','')||'';
     v.checklist[+ka].itens[+ki].fotos.push({id:uid(),src,legenda:leg,data:new Date().toISOString()});}
     tela.abertas=tela.abertas||{};tela.abertas[ka]=true;
-    await salvarVisita(v,true); rVisita();
+    await salvarVisita(v,true); rVisita(); if(!noPC&&files.length>1) avisoSalvo(files.length+' fotos. Toque em cada uma para dar legenda.',3500);
   }catch(err){alert('Não foi possível ler a foto.');}
-});
+}));
 function reduzirImagem(file,max,q){
   return new Promise((res,rej)=>{
     const img=new Image(); const url=URL.createObjectURL(file);

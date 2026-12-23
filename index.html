@@ -381,7 +381,7 @@ function rFazenda(){
 
 /* ================== VISITA ================== */
 function visitaAnterior(v){
-  return visitas.filter(x=>x.fazendaId===v.fazendaId&&x.id!==v.id&&(x.mesRef||'')<(v.mesRef||'')).sort((a,b)=>b.mesRef.localeCompare(a.mesRef))[0];
+  return visitas.filter(x=>x.fazendaId===v.fazendaId&&x.id!==v.id&&(x.mesRef||'')<(v.mesRef||'')).sort((a,b)=>b.mesRef.localeCompare(a.mesRef)||(b.data||'').localeCompare(a.data||''))[0];
 }
 function criarVisita(fazendaId,mes){
   const f=fazendas.find(x=>x.id===fazendaId);
@@ -756,7 +756,8 @@ async function importarTarefas(o){
   if(!f.proprietario&&o.fazenda.proprietario){f.proprietario=o.fazenda.proprietario;await dbPut('fazendas',limpa(f));}
   let v=visitas.filter(x=>x.fazendaId===f.id&&x.mesRef===o.mesRef).sort((a,b)=>(b.atualizado||'').localeCompare(a.atualizado||''))[0];
   if(!confirm(`${v?'Atualizar':'Abrir'} a visita de ${fmtMes(o.mesRef)} – ${f.nome} com ${o.tarefas.length} tarefa(s) e ${(o.campoAnterior||[]).length} ponto(s) do relatório anterior?`)) return;
-  if(!v){v=criarVisita(f.id,o.mesRef);visitas.push(v);}
+  // o arquivo já traz o relatório anterior consolidado: não herdar de novo da visita passada
+  if(!v){v=criarVisita(f.id,o.mesRef);if(o.tarefas.length)v.tarefas=[];if((o.campoAnterior||[]).length)v.campoAnterior=[];visitas.push(v);}
   // visita aberta antes, mas com o checklist ainda em branco: usa o roteiro atual da fazenda
   if(!v.checklist.some(x=>x.itens.some(i=>i.status||i.obs||i.fotos.length))&&!mesmoRoteiro(v.checklist.map(x=>({nome:x.nome,itens:x.itens.map(i=>i.nome)})),f.areas))
     v.checklist=f.areas.map(x=>({id:x.id,nome:x.nome,itens:x.itens.map(n=>({id:uid(),nome:n,status:'',obs:'',fotos:[]}))}));
